@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Studio Photo Selection & Rating</title>
+  <style>
+    :root {
+      --bg-color: #121212;
+      --card-bg: #1e1e1e;
+      --text-main: #f0f0f0;
+      --text-muted: #aaaaaa;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --select-color: #16a34a;
+      --reject-color: #dc2626;
+      --star-color: #eab308;
+      --border: #333333;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Header & Toolbar */
+    header {
+      background-color: var(--card-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 0.8rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .brand span {
+      color: var(--accent);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+
+    .btn {
+      background-color: var(--card-bg);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 0.5rem 0.9rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 500;
+      font-size: 0.85rem;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .filter-group {
+      display: flex;
+      background: #000;
+      padding: 3px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    .filter-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 0.35rem 0.7rem;
+      cursor: pointer;
+      border-radius: 4px;
+      font-size: 0.8rem;
+    }
+
+    .filter-btn.active {
+      background: var(--card-bg);
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    .stats {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .stats span {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    /* Main Content Area */
+    main {
+      flex: 1;
+      padding: 1.2rem 1.5rem;
+      overflow-y: auto;
+    }
+
+    .dropzone-container {
+      display: flex;
+      gap: 1.5rem;
+      justify-content: center;
+      margin-top: 3rem;
+    }
+
+    .dropzone {
+      flex: 1;
+      max-width: 400px;
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 3.5rem 1.5rem;
+      text-align: center;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+      background: rgba(255, 255, 255, 0.01);
+    }
+
+    .dropzone:hover {
+      border-color: var(--accent);
+      background: rgba(37, 99, 235, 0.05);
+    }
+
+    .dropzone h3 {
+      color: var(--text-main);
+      margin-bottom: 0.5rem;
+    }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 1.2rem;
+    }
+
+    /* Image Card */
+    .card {
+      background-color: var(--card-bg);
+      border-radius: 8px;
+      overflow: hidden;
+      border: 2px solid transparent;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .card.selected {
+      border-color: var(--select-color);
+    }
+
+    .card.rejected {
+      border-color: var(--reject-color);
+      opacity: 0.45;
+    }
+
+    .card-img-wrapper {
+      width: 100%;
+      height: 170px;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .card-img-wrapper img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .card-info {
+      padding: 0.6rem 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      background: var(--card-bg);
+    }
+
+    .card-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .filename {
+      font-size: 0.78rem;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 130px;
+    }
+
+    .filepath {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 0.3rem;
+    }
+
+    .action-btn {
+      border: none;
+      background: rgba(255, 255, 255, 0.1);
+      color: white;
+      width: 26px;
+      height: 26px;
+      border-radius: 4px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+    }
+
+    .action-btn.select-btn:hover, .card.selected .select-btn {
+      background-color: var(--select-color);
+    }
+
+    .action-btn.reject-btn:hover, .card.rejected .reject-btn {
+      background-color: var(--reject-color);
+    }
+
+    /* Star Ratings */
+    .star-rating {
+      display: flex;
+      gap: 2px;
+      color: #444;
+      cursor: pointer;
+    }
+
+    .star-rating .star {
+      font-size: 1.1rem;
+      transition: color 0.1s;
+    }
+
+    .star-rating .star.active {
+      color: var(--star-color);
+    }
+
+    /* Help Overlay */
+    .shortcuts-bar {
+      background: rgba(255,255,255,0.05);
+      border-top: 1px solid var(--border);
+      padding: 0.4rem 1.5rem;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      display: flex;
+      gap: 1.5rem;
+      justify-content: center;
+    }
+
+    kbd {
+      background: #333;
+      color: #fff;
+      padding: 1px 5px;
+      border-radius: 3px;
+      font-size: 0.7rem;
+    }
+
+    /* Fullscreen Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.93);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+    }
+
+    .modal.active {
+      display: flex;
+    }
+
+    .modal img {
+      max-width: 90%;
+      max-height: 75vh;
+      object-fit: contain;
+    }
+
+    .modal-controls {
+      margin-top: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+      align-items: center;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 0.8rem;
+      align-items: center;
+    }
+
+    .close-modal {
+      position: absolute;
+      top: 1rem;
+      right: 1.5rem;
+      font-size: 2rem;
+      color: white;
+      cursor: pointer;
+    }
+
+    /* Export Modal */
+    .export-modal-content {
+      background: var(--card-bg);
+      padding: 2rem;
+      border-radius: 8px;
+      max-width: 550px;
+      width: 90%;
+      border: 1px solid var(--border);
+    }
+
+    textarea {
+      width: 100%;
+      height: 160px;
+      background: #000;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 0.5rem;
+      border-radius: 4px;
+      margin: 1rem 0;
+      resize: none;
+      font-family: monospace;
+      font-size: 0.85rem;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">STUDIO<span>SELECT</span></div>
+    
+    <div class="controls">
+      <label class="btn">
+        📁 Open Folder
+        <input type="file" id="folderInput" webkitdirectory directory multiple accept="image/*">
+      </label>
+
+      <label class="btn">
+        🖼️ Open Files
+        <input type="file" id="fileInput" multiple accept="image/*">
+      </label>
+
+      <div class="filter-group">
+        <button class="filter-btn active" onclick="setFilter('all')">All</button>
+        <button class="filter-btn" onclick="setFilter('selected')">Selected</button>
+        <button class="filter-btn" onclick="setFilter('rejected')">Rejected</button>
+      </div>
+
+      <div class="stats">
+        Selected: <span id="selectedCount">0</span> / <span id="totalCount">0</span>
+      </div>
+
+      <button class="btn btn-primary" onclick="openExportModal()">Finish & Export</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="dropzoneContainer" class="dropzone-container">
+      <div class="dropzone" onclick="document.getElementById('folderInput').click()">
+        <h3>📁 Load Entire Folder</h3>
+        <p style="font-size: 0.85rem;">Includes all subfolders and nested photo paths.</p>
+      </div>
+      <div class="dropzone" onclick="document.getElementById('fileInput').click()">
+        <h3>🖼️ Select Individual Photos</h3>
+        <p style="font-size: 0.85rem;">Pick individual JPEG, PNG, or WebP files.</p>
+      </div>
+    </div>
+
+    <div id="gallery" class="gallery"></div>
+  </main>
+
+  <div class="shortcuts-bar">
+    <span><kbd>S</kbd> / <kbd>Space</kbd> Select</span>
+    <span><kbd>X</kbd> Reject</span>
+    <span><kbd>1</kbd>–<kbd>5</kbd> Star Rating</span>
+    <span><kbd>0</kbd> Clear Rating</span>
+    <span><kbd>←</kbd> <kbd>→</kbd> Navigate</span>
+    <span><kbd>Esc</kbd> Exit Fullscreen</span>
+  </div>
+
+  <!-- Fullscreen Preview Modal -->
+  <div id="previewModal" class="modal">
+    <span class="close-modal" onclick="closePreview()">&times;</span>
+    <img id="previewImg" src="" alt="Preview">
+    
+    <div class="modal-controls">
+      <div id="modalStars" class="star-rating"></div>
+      <div class="modal-actions">
+        <button class="btn" onclick="prevImage()">❮ Prev</button>
+        <button class="btn" id="modalSelectBtn" onclick="setStatus(currentPreviewIndex, 'selected')">✓ Select (S)</button>
+        <button class="btn" id="modalRejectBtn" onclick="setStatus(currentPreviewIndex, 'rejected')">✕ Reject (X)</button>
+        <button class="btn" onclick="nextImage()">Next ❯</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Modal -->
+  <div id="exportModal" class="modal">
+    <div class="export-modal-content">
+      <h3>Selected Photos Export</h3>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem;">
+        Copy the file list below or download it as a text file for post-processing.
+      </p>
+      <textarea id="exportText" readonly></textarea>
+      <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
+        <button class="btn" onclick="closeExportModal()">Close</button>
+        <button class="btn" onclick="copyToClipboard()">Copy List</button>
+        <button class="btn btn-primary" onclick="downloadTXT()">Download .txt</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let images = [];
+    let currentFilter = 'all';
+    let currentPreviewIndex = -1;
+
+    const fileInput = document.getElementById('fileInput');
+    const folderInput = document.getElementById('folderInput');
+    const gallery = document.getElementById('gallery');
+    const dropzoneContainer = document.getElementById('dropzoneContainer');
+    const selectedCountEl = document.getElementById('selectedCount');
+    const totalCountEl = document.getElementById('totalCount');
+
+    fileInput.addEventListener('change', (e) => loadFiles(e.target.files));
+    folderInput.addEventListener('change', (e) => loadFiles(e.target.files));
+
+    function loadFiles(files) {
+      if (!files || !files.length) return;
+      images = [];
+      dropzoneContainer.style.display = 'none';
+
+      let validIndex = 0;
+      Array.from(files).forEach((file) => {
+        // Filter out non-image files and OS meta files like .DS_Store
+        if (file.type.startsWith('image/') || file.name.match(/\.(jpg|jpeg|png|webp|gif|bmp)$/i)) {
+          const relativePath = file.webkitRelativePath || file.name;
+          
+          images.push({
+            id: validIndex++,
+            name: file.name,
+            path: relativePath,
+            src: URL.createObjectURL(file),
+            status: 'none', // 'selected', 'rejected', or 'none'
+            rating: 0
+          });
+        }
+      });
+
+      renderGallery();
+      updateStats();
+    }
+
+    function renderGallery() {
+      gallery.innerHTML = '';
+      
+      const filteredImages = images.filter(img => {
+        if (currentFilter === 'selected') return img.status === 'selected';
+        if (currentFilter === 'rejected') return img.status === 'rejected';
+        return true;
+      });
+
+      filteredImages.forEach((img) => {
+        const card = document.createElement('div');
+        card.className = `card ${img.status}`;
+        card.innerHTML = `
+          <div class="card-img-wrapper" onclick="openPreview(${img.id})">
+            <img src="${img.src}" loading="lazy" alt="${img.name}">
+          </div>
+          <div class="card-info">
+            <div class="card-row">
+              <span class="filename" title="${img.name}">${img.name}</span>
+              <div class="card-actions">
+                <button class="action-btn select-btn" onclick="setStatus(${img.id}, 'selected')">✓</button>
+                <button class="action-btn reject-btn" onclick="setStatus(${img.id}, 'rejected')">✕</button>
+              </div>
+            </div>
+            <div class="filepath" title="${img.path}">${img.path}</div>
+            <div class="card-row">
+              <div class="star-rating">${renderStarsHTML(img.id, img.rating)}</div>
+            </div>
+          </div>
+        `;
+        gallery.appendChild(card);
+      });
+    }
+
+    function renderStarsHTML(id, rating) {
+      let stars = '';
+      for (let i = 1; i <= 5; i++) {
+        stars += `<span class="star ${i <= rating ? 'active' : ''}" onclick="setRating(${id}, ${i})">★</span>`;
+      }
+      return stars;
+    }
+
+    function setRating(id, rating) {
+      const img = images.find(item => item.id === id);
+      if (img) {
+        img.rating = (img.rating === rating) ? 0 : rating;
+        renderGallery();
+        if (currentPreviewIndex === id) updateModalView();
+      }
+    }
+
+    function setStatus(id, status) {
+      const img = images.find(item => item.id === id);
+      if (img) {
+        img.status = (img.status === status) ? 'none' : status;
+        renderGallery();
+        updateStats();
+        if (currentPreviewIndex === id) updateModalView();
+      }
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.innerText.toLowerCase() === filter);
+      });
+      renderGallery();
+    }
+
+    function updateStats() {
+      const selected = images.filter(i => i.status === 'selected').length;
+      selectedCountEl.innerText = selected;
+      totalCountEl.innerText = images.length;
+    }
+
+    /* Preview Logic */
+    function openPreview(id) {
+      currentPreviewIndex = id;
+      const img = images.find(i => i.id === id);
+      document.getElementById('previewImg').src = img.src;
+      document.getElementById('previewModal').classList.add('active');
+      updateModalView();
+    }
+
+    function closePreview() {
+      document.getElementById('previewModal').classList.remove('active');
+      currentPreviewIndex = -1;
+    }
+
+    function updateModalView() {
+      const img = images.find(i => i.id === currentPreviewIndex);
+      if (!img) return;
+
+      const selectBtn = document.getElementById('modalSelectBtn');
+      const rejectBtn = document.getElementById('modalRejectBtn');
+
+      selectBtn.style.backgroundColor = img.status === 'selected' ? 'var(--select-color)' : 'var(--card-bg)';
+      rejectBtn.style.backgroundColor = img.status === 'rejected' ? 'var(--reject-color)' : 'var(--card-bg)';
+
+      document.getElementById('modalStars').innerHTML = renderStarsHTML(img.id, img.rating);
+    }
+
+    function nextImage() {
+      if (currentPreviewIndex < images.length - 1) {
+        openPreview(currentPreviewIndex + 1);
+      }
+    }
+
+    function prevImage() {
+      if (currentPreviewIndex > 0) {
+        openPreview(currentPreviewIndex - 1);
+      }
+    }
+
+    /* Keyboard Shortcuts */
+    document.addEventListener('keydown', (e) => {
+      const modalActive = document.getElementById('previewModal').classList.contains('active');
+
+      if (!modalActive) {
+        if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && images.length > 0 && currentPreviewIndex === -1) {
+          openPreview(0);
+        }
+        return;
+      }
+
+      if (e.key === 'ArrowRight') nextImage();
+      if (e.key === 'ArrowLeft') prevImage();
+      if (e.key === 'Escape') closePreview();
+      
+      if (e.key === ' ' || e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        setStatus(currentPreviewIndex, 'selected');
+      }
+      if (e.key.toLowerCase() === 'x') {
+        setStatus(currentPreviewIndex, 'rejected');
+      }
+
+      if (e.key >= '1' && e.key <= '5') {
+        setRating(currentPreviewIndex, parseInt(e.key));
+      }
+      if (e.key === '0') {
+        setRating(currentPreviewIndex, 0);
+      }
+    });
+
+    /* Export Modal Logic */
+    function openExportModal() {
+      const selected = images.filter(i => i.status === 'selected');
+      
+      let exportData = "=== SELECTED PHOTOS ===\n";
+      if (selected.length === 0) {
+        exportData += "No photos selected.\n";
+      } else {
+        selected.forEach(i => {
+          const stars = i.rating > 0 ? ` [${i.rating} Stars]` : '';
+          exportData += `${i.path}${stars}\n`;
+        });
+      }
+
+      document.getElementById('exportText').value = exportData;
+      document.getElementById('exportModal').classList.add('active');
+    }
+
+    function closeExportModal() {
+      document.getElementById('exportModal').classList.remove('active');
+    }
+
+    function copyToClipboard() {
+      const textarea = document.getElementById('exportText');
+      textarea.select();
+      document.execCommand('copy');
+      alert('Selected file path list copied to clipboard!');
+    }
+
+    function downloadTXT() {
+      const text = document.getElementById('exportText').value;
+      const blob = new Blob([text], { type: 'text/plain' });
+      const anchor = document.createElement('a');
+      anchor.download = 'selected_photos.txt';
+      anchor.href = window.URL.createObjectURL(blob);
+      anchor.click();
+    }
+  </script>
+</body>
+</html>
